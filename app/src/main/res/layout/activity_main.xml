@@ -16,4 +16,44 @@
         android:layout_gravity="top"
         android:max="100"
         android:visibility="gone" />
+
+    <LinearLayout
+        android:id="@+id/errorLayout"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#FFFFFF"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="24dp"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/errorTitleText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="연결할 수 없습니다"
+            android:textColor="#111111"
+            android:textSize="20sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/errorDescText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:gravity="center"
+            android:text="인터넷 연결 또는 서버 상태를 확인한 뒤\n다시 시도해 주세요."
+            android:textColor="#555555"
+            android:textSize="15sp" />
+
+        <Button
+            android:id="@+id/retryButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:paddingHorizontal="28dp"
+            android:paddingVertical="12dp"
+            android:text="다시 시도"
+            android:textSize="15sp" />
+    </LinearLayout>
 </FrameLayout>
