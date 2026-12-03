@@ -2,6 +2,7 @@ package com.kavinator.app
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.graphics.Bitmap
 import android.net.Uri
 import android.os.Bundle
 import android.view.View
@@ -74,7 +75,7 @@ class MainActivity : AppCompatActivity() {
                 return true
             }
 
-            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+            override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
                 super.onPageStarted(view, url, favicon)
                 hasLoadError = false
             }
@@ -92,7 +93,6 @@ class MainActivity : AppCompatActivity() {
                 error: WebResourceError?
             ) {
                 super.onReceivedError(view, request, error)
-                // 페이지 전체(메인 프레임) 로딩 실패만 안내 화면으로 전환
                 if (request?.isForMainFrame == true) {
                     hasLoadError = true
                     lastFailedUrl = request.url?.toString() ?: targetUrl
