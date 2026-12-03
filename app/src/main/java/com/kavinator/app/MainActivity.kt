@@ -6,7 +6,10 @@ import android.net.Uri
 import android.os.Bundle
 import android.view.View
 import android.webkit.*
+import android.widget.Button
+import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
 
@@ -14,7 +17,14 @@ class MainActivity : AppCompatActivity() {
 
     private lateinit var webView: WebView
     private lateinit var progressBar: ProgressBar
+    private lateinit var errorLayout: LinearLayout
+    private lateinit var errorTitleText: TextView
+    private lateinit var errorDescText: TextView
+    private lateinit var retryButton: Button
+
     private val targetUrl = "https://kavinator.com"
+    private var lastFailedUrl: String? = null
+    private var hasLoadError = false
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -23,10 +33,14 @@ class MainActivity : AppCompatActivity() {
 
         webView = findViewById(R.id.webView)
         progressBar = findViewById(R.id.progressBar)
+        errorLayout = findViewById(R.id.errorLayout)
+        errorTitleText = findViewById(R.id.errorTitleText)
+        errorDescText = findViewById(R.id.errorDescText)
+        retryButton = findViewById(R.id.retryButton)
 
         webView.settings.apply {
             javaScriptEnabled = true
-            domStorageEnabled = true          // 로컬 스토리지/세션 유지 필수
+            domStorageEnabled = true
             databaseEnabled = true
             useWideViewPort = true
             loadWithOverviewMode = true
@@ -37,28 +51,57 @@ class MainActivity : AppCompatActivity() {
             displayZoomControls = false
         }
 
-        // 쿠키 허용 (로그인/설정 유지)
         CookieManager.getInstance().setAcceptCookie(true)
         CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
 
-        // 내부/외부 링크 분기 처리
+        retryButton.setOnClickListener {
+            val urlToReload = lastFailedUrl ?: targetUrl
+            hideErrorView()
+            webView.loadUrl(urlToReload)
+        }
+
         webView.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(
                 view: WebView?,
                 request: WebResourceRequest?
             ): Boolean {
                 val url = request?.url?.toString() ?: return false
-                // kavinator.com 내부 도메인은 앱 안에서 이동
                 if (url.contains("kavinator.com")) {
+                    hasLoadError = false
                     return false
                 }
-                // 외부 링크(참고 자료 등)는 기본 브라우저로 열기
                 startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                 return true
             }
+
+            override fun onPageStarted(view: WebView?, url: String?, favicon: android.graphics.Bitmap?) {
+                super.onPageStarted(view, url, favicon)
+                hasLoadError = false
+            }
+
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (!hasLoadError) {
+                    hideErrorView()
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                super.onReceivedError(view, request, error)
+                // 페이지 전체(메인 프레임) 로딩 실패만 안내 화면으로 전환
+                if (request?.isForMainFrame == true) {
+                    hasLoadError = true
+                    lastFailedUrl = request.url?.toString() ?: targetUrl
+                    progressBar.visibility = View.GONE
+                    showErrorView(error?.errorCode)
+                }
+            }
         }
 
-        // 상단 로딩 진행바 표시
         webView.webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
                 if (newProgress < 100) {
@@ -70,10 +113,11 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // 기기 뒤로가기 버튼 시 웹 히스토리 뒤로가기
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (webView.canGoBack()) {
+                if (errorLayout.visibility == View.VISIBLE) {
+                    finish()
+                } else if (webView.canGoBack()) {
                     webView.goBack()
                 } else {
                     finish()
@@ -82,5 +126,23 @@ class MainActivity : AppCompatActivity() {
         })
 
         webView.loadUrl(targetUrl)
+    }
+
+    private fun showErrorView(errorCode: Int?) {
+        errorTitleText.text = when (errorCode) {
+            WebViewClient.ERROR_HOST_LOOKUP,
+            WebViewClient.ERROR_CONNECT,
+            WebViewClient.ERROR_TIMEOUT -> "네트워크 연결 오류"
+            else -> "페이지를 불러올 수 없습니다"
+        }
+        errorDescText.text = "연결 상태를 확인한 뒤\n다시 시도 버튼을 눌러주세요."
+        errorLayout.visibility = View.VISIBLE
+        webView.visibility = View.INVISIBLE
+    }
+
+    private fun hideErrorView() {
+        hasLoadError = false
+        errorLayout.visibility = View.GONE
+        webView.visibility = View.VISIBLE
     }
 }
